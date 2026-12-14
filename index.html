@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>برنامج إدارة بيوتي سنتر الحمد</title>
+<link href="https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@500;700&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fbf4f2;--surface:#fff;--ink:#2e1a2c;--muted:#6d5a6b;--plum:#4a2447;--gold:#a87a2c;--line:#ecd9d9;--bad:#b3261e;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1d1020;--surface:#2a1a2d;--ink:#f6e9ec;--muted:#c4aebf;--plum:#e9c7cc;--gold:#d9b05f;--line:#412a44;--bad:#ff8a80}}
+:root[data-theme="dark"]{--bg:#1d1020;--surface:#2a1a2d;--ink:#f6e9ec;--muted:#c4aebf;--plum:#e9c7cc;--gold:#d9b05f;--line:#412a44;--bad:#ff8a80}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.7 Tajawal,Tahoma,sans-serif}
+h1,h2{font-family:"Reem Kufi",Tajawal,sans-serif;color:var(--plum);margin:0}
+header{padding:16px 5vw 8px}
+header h1{font-size:26px}
+nav{display:flex;gap:8px;overflow-x:auto;padding:8px 5vw;position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);z-index:3}
+nav button,.b{font:500 15px Tajawal,sans-serif;white-space:nowrap;border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:999px;padding:7px 16px;cursor:pointer}
+nav button.on,.b.p{background:var(--plum);color:var(--bg);border-color:var(--plum)}
+.b.d{color:var(--bad)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+main{padding:18px 5vw 40px;display:grid;gap:18px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px}
+.card b{display:block;font:700 28px "Reem Kufi",sans-serif;color:var(--plum)}
+.card span{color:var(--muted);font-size:14px}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;align-items:end}
+label{display:grid;gap:3px;font-size:14px;font-weight:500}
+input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%}
+.wrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:560px}
+th,td{padding:9px 12px;text-align:right;border-bottom:1px solid var(--line);font-size:15px}
+th{color:var(--muted);font-weight:500;font-size:14px}
+td .b{padding:3px 12px;font-size:13px;margin-inline-end:6px}
+.empty{padding:18px;color:var(--muted)}
+</style>
+</head>
+<body>
+<header style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h1>برنامج إدارة بيوتي سنتر الحمد</h1><span id="who" hidden><span id="whoN"></span> <button class="b" type="button" id="usersBtn" hidden>المستخدمون</button> <button class="b" type="button" id="out">تسجيل الخروج</button></span></header>
+<nav id="nav"></nav>
+<main id="view"><div class="empty">جارٍ التحميل…</div></main>
+<script>
+const T={
+ customers:{t:'العملاء',f:[['name','الاسم','text'],['phone','الهاتف','tel'],['note','ملاحظات','text']]},
+ bookings:{t:'الحجوزات',f:[['customer','العميلة','text'],['service','الخدمة','sel:services'],['branch','الفرع','sel:branches'],['date','التاريخ','date'],['time','الوقت','time'],['status','الحالة','opt:قيد الانتظار,مؤكد,تم,ملغي']]},
+ services:{t:'الخدمات',f:[['name','الخدمة','text'],['price','السعر','number']]},
+ sales:{t:'المبيعات',f:[['customer','العميلة','text'],['service','الخدمة','sel:services'],['branch','الفرع','sel:branches'],['amount','المبلغ','number'],['date','التاريخ','date']]},
+ branches:{t:'الفروع',f:[['name','الفرع','text'],['address','العنوان','text'],['phone','الهاتف','tel']]},
+ feedback:{t:'الشكاوى والمقترحات',f:[['type','النوع','opt:شكوى,مقترح'],['name','الاسم','text'],['msg','الرسالة','text'],['status','الحالة','opt:جديد,تمت المعالجة']]}
+};
+const $=s=>document.querySelector(s);
+const toast=m=>{let t=document.getElementById('toast');if(!t){t=document.createElement('div');t.id='toast';t.setAttribute('role','status');t.style.cssText='position:fixed;bottom:16px;inset-inline:16px;max-width:420px;margin:auto;background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:8px;z-index:9;text-align:center';document.body.append(t)}t.textContent=m;t.hidden=false;clearTimeout(t._t);t._t=setTimeout(()=>t.hidden=true,4500)};
+window.alert=toast;
+function two(b,fn){b.onclick=()=>{if(b.dataset.c){clearTimeout(b._t);b.dataset.c='';b.textContent=b.dataset.l;fn();return}b.dataset.l=b.textContent;b.dataset.c='1';b.textContent='تأكيد؟';b._t=setTimeout(()=>{b.dataset.c='';b.textContent=b.dataset.l},4000)}}
+const PW=p=>p.length>=8;let UN='',USR=null,LOADERR='';
+const data={};let cur='home',editing=null,canW=true,db=null;
+function el(t,p,...k){const e=document.createElement(t);Object.assign(e,p||{});k.flat().forEach(x=>e.append(x));return e}
+function opts(s){if(s.startsWith('opt:'))return s.slice(4).split(',');if(s.startsWith('sel:'))return (data[s.slice(4)]||[]).map(d=>d.name).filter(Boolean);return null}
+const today=()=>new Date().toISOString().slice(0,10);
+function nav(){const n=$('#nav');n.textContent='';[['home','الرئيسية'],...Object.entries(T).map(([k,v])=>[k,v.t])].filter(([k])=>(sess()||{}).role!=='مستهلك'||k==='services'||k==='branches').forEach(([k,l])=>n.append(el('button',{type:'button',textContent:l,className:k===cur?'on':'',onclick:()=>{cur=k;showU=false;editing=null;render()}})))}
+function parse(t){const L=t.split('\n').map(x=>x.trim()).filter(Boolean),m={};L.forEach(l=>{const i=l.indexOf(':');if(i>0)m[l.slice(0,i).trim()]=l.slice(i+1).trim()});return{L,m}}
+async function imp(t){const {L,m}=parse(t);if(!L.length)return 'الصقي الرسالة أولًا';const now=Date.now();
+ if(L[0].includes('حجز')){if(!m['الاسم']||!m['التاريخ'])return 'الرسالة ناقصة: تأكدي من الاسم والتاريخ';
+  await db.collection('bookings').add({customer:m['الاسم'],service:m['الخدمة']||'',branch:m['الفرع']||'',date:m['التاريخ'],time:m['الوقت']||'',status:'قيد الانتظار',created:now});
+  if(m['الهاتف']&&!(data.customers||[]).some(c=>c.phone===m['الهاتف']))await db.collection('customers').add({name:m['الاسم'],phone:m['الهاتف'],note:'من الموقع',created:now});
+  return 'تمت إضافة الحجز'}
+ if(L[0]==='شكوى'||L[0]==='مقترح'){await db.collection('feedback').add({type:L[0],name:m['الاسم']||'',msg:L.slice(1).filter(l=>!/^(الاسم|الهاتف):/.test(l)).join(' '),status:'جديد',created:now});return 'تمت إضافة الرسالة'}
+ return 'صيغة الرسالة غير معروفة'}
+function home(){
+ const c=(k)=>(data[k]||[]).length,b=data.bookings||[];
+ const items=[['العملاء',c('customers')],['حجوزات اليوم',b.filter(x=>x.date===today()&&x.status!=='ملغي').length],['حجوزات قيد الانتظار',b.filter(x=>x.status==='قيد الانتظار').length],['إجمالي المبيعات',(data.sales||[]).reduce((s,x)=>s+(Number(x.amount)||0),0)],['شكاوى جديدة',(data.feedback||[]).filter(x=>x.status==='جديد').length]];
+ const stats=el('div',{className:'stats'},items.map(([l,v])=>el('div',{className:'card'},el('b',{textContent:String(v)}),el('span',{textContent:l}))));
+ if(!canW)return stats;
+ const ta=el('textarea',{rows:6,placeholder:'الصقي هنا رسالة الحجز أو الشكوى كما وصلتك على واتساب',style:'width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px'}),res=el('p',{style:'margin:0;color:var(--gold);min-height:1.2em',role:'status'});
+ const go=el('button',{className:'b p',type:'button',textContent:'إضافة إلى البرنامج',onclick:async()=>{try{res.textContent=await imp(ta.value);if(res.textContent.startsWith('تمت'))ta.value=''}catch(x){res.textContent='تعذرت الإضافة'}}});
+ return el('div',{style:'display:grid;gap:18px'},stats,el('div',{className:'card',style:'display:grid;gap:10px'},el('h2',{textContent:'إضافة من رسائل الموقع',style:'font-size:20px'}),el('p',{textContent:'انسخي نص الرسالة التي وصلتك من نموذج الحجز أو الشكاوى في الموقع والصقيها هنا، وستُسجّل تلقائيًا.',style:'margin:0;color:var(--muted)'}),ta,go,res));
+}
+function list(k){
+ const cfg=T[k],rows=[...(data[k]||[])].sort((a,b)=>(b.created||0)-(a.created||0)),box=el('div',{style:'display:grid;gap:14px'});
+ if(canW){
+  const e=editing?rows.find(r=>r.id===editing):null,f=el('form');
+  cfg.f.forEach(([n,l,t])=>{const o=opts(t);let i;
+   if(o){i=el('select',{name:n});i.append(el('option',{value:'',textContent:'—'}));o.forEach(x=>i.append(el('option',{textContent:x})));i.value=e?(e[n]||''):(n==='status'?o[0]:'')}
+   else{i=el('input',{name:n,type:t});i.value=e?(e[n]??''):(t==='date'&&n==='date'?today():'')}
+   f.append(el('label',{},l,i))});
+  f.append(el('button',{className:'b p',type:'submit',textContent:e?'حفظ التعديل':'إضافة'}));
+  if(e)f.append(el('button',{className:'b',type:'button',textContent:'إلغاء',onclick:()=>{editing=null;render()}}));
+  f.onsubmit=async ev=>{ev.preventDefault();const o={};cfg.f.forEach(([n])=>{o[n]=f.elements[n].value.trim?f.elements[n].value.trim():f.elements[n].value});
+   if(!o[cfg.f[0][0]])return;
+   try{if(e)await db.collection(k).doc(e.id).update(o);else await db.collection(k).add({...o,created:Date.now()});editing=null;render()}catch(x){alert('تعذر الحفظ. تأكدي من صلاحية التعديل على الصفحة.')}};
+  box.append(el('div',{className:'card'},f));
+ }
+ const tb=el('table'),hr=el('tr');cfg.f.forEach(([,l])=>hr.append(el('th',{textContent:l})));if(canW)hr.append(el('th'));tb.append(el('thead',{},hr));
+ const body=el('tbody');
+ rows.forEach(r=>{const tr=el('tr');cfg.f.forEach(([n])=>tr.append(el('td',{textContent:r[n]??'—'})));
+  if(canW)tr.append(el('td',{},el('button',{className:'b',type:'button',textContent:'تعديل',onclick:()=>{editing=r.id;render()}}),(()=>{const b=el('button',{className:'b d',type:'button',textContent:'حذف'});two(b,async()=>{try{await db.collection(k).doc(r.id).delete()}catch(x){alert('تعذر الحذف')}});return b})()));
+  body.append(tr)});
+ tb.append(body);
+ box.append(rows.length?el('div',{className:'wrap'},tb):el('div',{className:'empty',textContent:'لا توجد سجلات بعد.'}));
+ return box;
+}
+let SES=null;
+const sess=()=>{if(!SES)return null;const r=(data.staff||[]).find(x=>x.username===SES.u);if(r)return{u:r.username,name:r.name||r.username,role:r.role};const c=(data.consumers||[]).find(x=>x.username===SES.u);return c?{u:c.username,name:c.name||c.username,role:'مستهلك'}:null};
+const setS=v=>{SES=v};
+async function H2(s){const sl=crypto.getRandomValues(new Uint8Array(16)),k=await crypto.subtle.importKey('raw',new TextEncoder().encode(s),'PBKDF2',false,['deriveBits']),b=await crypto.subtle.deriveBits({name:'PBKDF2',salt:sl,iterations:150000,hash:'SHA-256'},k,256),x=a=>[...new Uint8Array(a)].map(v=>v.toString(16).padStart(2,'0')).join('');return 'p1$'+x(sl)+'$'+x(b)}
+async function HV(s,st,up){if(typeof st!=='string')return false;if(st.startsWith('p1$')){const p=st.split('$'),sl=Uint8Array.from(p[1].match(/../g),v=>parseInt(v,16)),k=await crypto.subtle.importKey('raw',new TextEncoder().encode(s),'PBKDF2',false,['deriveBits']),b=await crypto.subtle.deriveBits({name:'PBKDF2',salt:sl,iterations:150000,hash:'SHA-256'},k,256);return [...new Uint8Array(b)].map(v=>v.toString(16).padStart(2,'0')).join('')===p[2]}if(st===await H(s)){if(up)up(await H2(s));return true}return false}
+async function H(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('hamd:'+s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+const QS=['اسم أول مدرسة التحقتِ بها','اسم أقرب صديقة','اسم مدينة الميلاد'];
+const OK=/^[a-z0-9_.-]{3,}$/;
+let gm=location.hash==='#recover'?'rec':'login',baseW=null,showU=location.hash==='#users';
+window.addEventListener('hashchange',()=>{showU=location.hash==='#users';if(location.hash==='#recover')gm='rec';render()});
+function L(n,l,t){return el('label',{},l,el('input',{name:n,type:t||'text',dir:(t==='password'||n==='user')?'ltr':'rtl'}))}
+function Q(){const s=el('select',{name:'q'});QS.forEach(x=>s.append(el('option',{textContent:x})));return el('label',{},'سؤال الأمان',s)}
+function LDB(){
+ const K='hamd_db_v1';let M={};const ld=()=>{try{M=JSON.parse(localStorage.getItem(K))||{}}catch(e){M={}}};ld();
+ const subs={},save=()=>{try{localStorage.setItem(K,JSON.stringify(M))}catch(e){alert('تعذر الحفظ: مساحة التخزين ممتلئة')}};
+ const rows=n=>Object.entries(M[n]||{}).map(([id,d])=>({id,data:()=>d})),emit=n=>(subs[n]||[]).forEach(cb=>cb({docs:rows(n)}));
+ if(!M.services){M.services={};['الشعر','البشرة','المكياج','اليدان والقدمان','إزالة الشعر','العناية بالجسم','التريتمنت (فرد الشعر)','الترميم','الصبغات','الحمام المغربي والتكبيس','الجاكوزي وماسكات الجسم','الأشيز (الرموش)','السويت','تجهيزات العرائس'].forEach((n,i)=>M.services['s'+(i+1)]={created:1000+i,name:n});M.branches={};['مدينة نصر','المهندسين','الهرم','الهضبة'].forEach((n,i)=>M.branches['b'+(i+1)]={created:1000+i,name:n});save()}
+ if(!Object.keys(M.staff||{}).length){M.staff={talat:{name:'المدير',username:'talat',role:'مدير',pw:'p1$9d717add30419ccd21b178cbe676b807$6ffe4284189d6b0080e0523195d2367b13f14133b6d72d3d9aa63bb48ea81d4b',created:1}};save()}
+ window.addEventListener('storage',e=>{if(e.key===K){ld();Object.keys(subs).forEach(emit)}});
+ const coll=n=>({onSnapshot(cb){(subs[n]=subs[n]||[]).push(cb);setTimeout(()=>cb({docs:rows(n)}),0)},
+  add:async d=>{const id='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);(M[n]=M[n]||{})[id]=d;save();emit(n);return{id}},
+  doc:id=>({set:async d=>{(M[n]=M[n]||{})[id]=d;save();emit(n)},update:async d=>{if(!(M[n]||{})[id])throw new Error('missing');Object.assign(M[n][id],d);save();emit(n)},delete:async()=>{if(M[n])delete M[n][id];save();emit(n)}})});
+ return{collection:coll,dump:()=>JSON.stringify(M),load:s=>{const o=JSON.parse(s);if(!o||typeof o!=='object'||Array.isArray(o))throw new Error('bad');M=o;save();Object.keys(subs).forEach(emit)}}}
+const RC='p1$7e6f90798b41339316bfba5abc820f47$af5fab3c52d10eb149d1203ad4072a9aa1165b49030a50bdf2b0ced63a98113e';
+let fails=0,lock=0;
+function gate(){
+ const st=data.staff||[],cs=data.consumers||[],first=!st.length,mode=(first&&gm!=='rec')?'first':gm,box=el('form',{className:'card',style:'max-width:460px;margin:20px auto;display:grid;gap:12px'}),msg=el('p',{style:'margin:0;color:var(--bad);min-height:1.2em',role:'status'});
+ const btn=(t,k)=>el('button',{className:k||'b p',type:'submit',textContent:t}),sw=(m,t)=>el('button',{className:'b',type:'button',textContent:t,style:'white-space:normal;width:100%;line-height:1.5;text-align:center',onclick:()=>{gm=m;render()}});
+ if(mode==='first')box.append(el('h2',{textContent:'إنشاء حساب المدير الأول'}),L('name','الاسم'),L('user','اسم المستخدم (حروف إنجليزية وأرقام)'),L('pw','كلمة المرور (8 أحرف على الأقل)','password'),btn('إنشاء الحساب'));
+ else if(mode==='reg')box.append(el('h2',{textContent:'حساب جديد (مستهلك)'}),L('name','الاسم'),L('user','اسم المستخدم (حروف إنجليزية وأرقام)'),L('pw','كلمة المرور (8 أحرف على الأقل)','password'),btn('إنشاء الحساب'),sw('login','رجوع'));
+ else if(mode==='rec')box.append(el('h2',{textContent:'استعادة حساب المدير'}),L('code','رمز الاستعادة'),L('user','اسم مستخدم المدير'),L('pw','كلمة المرور الجديدة (من اختيارك، 8 أحرف على الأقل)','password'),btn('تعيين كلمة المرور'),sw('login','رجوع'));
+ else box.append(el('h2',{textContent:'تسجيل الدخول'}),L('user','اسم المستخدم'),L('pw','كلمة المرور','password'),btn('دخول'),sw('reg','حساب جديد (مستهلك)'));
+ if(!(window.crypto&&crypto.subtle))msg.textContent='المتصفح يمنع التشفير في هذا الوضع: افتحي البرنامج من رابط https أو من متصفح كروم على الكمبيوتر';
+ box.append(msg);box.append(el('p',{textContent:'الإصدار 8',style:'margin:0;font-size:12px;color:var(--muted)'}));if(mode==='rec')box.elements.user.value='talat';
+ box.onsubmit=async ev=>{ev.preventDefault();const f=box.elements,u=f.user.value.trim().toLowerCase();
+  try{
+   if(mode==='first'){if(!OK.test(u)||!PW(f.pw.value))return msg.textContent='اسم المستخدم 3 أحرف إنجليزية أو أرقام على الأقل، وكلمة المرور 8 أحرف على الأقل';
+    await db.collection('staff').doc(u).set({name:f.name.value.trim()||u,username:u,pw:await H2(u+':'+f.pw.value),role:'مدير',created:Date.now()});setS({u});render();return}
+   if(mode==='reg'){if(!OK.test(u)||!PW(f.pw.value))return msg.textContent='اسم المستخدم 3 أحرف إنجليزية أو أرقام على الأقل، وكلمة المرور 8 أحرف على الأقل';
+    if(st.some(x=>x.username===u)||cs.some(x=>x.username===u))return msg.textContent='اسم المستخدم موجود، اختاري اسمًا آخر';
+    await db.collection('consumers').add({name:f.name.value.trim()||u,username:u,pw:await H2(u+':'+f.pw.value),created:Date.now()});setS({u});render();return}
+   if(Date.now()<lock)return msg.textContent='محاولات كثيرة، انتظري '+Math.ceil((lock-Date.now())/1000)+' ثانية';
+   if(mode==='rec'){const cd=f.code.value.replace(/[^A-Za-z0-9]/g,'');if(!OK.test(u)||!PW(f.pw.value))return msg.textContent='اسم المستخدم 3 أحرف إنجليزية أو أرقام على الأقل، وكلمة المرور 8 أحرف على الأقل';
+    if(!(await HV('rc:'+cd,RC))){fails++;if(fails>=5)lock=Date.now()+30000*Math.min(fails-4,10);return msg.textContent='رمز الاستعادة غير صحيح'}
+    fails=0;const ex=st.find(x=>x.username===u);await db.collection('staff').doc(u).set({name:(ex&&ex.name)||'المدير',username:u,pw:await H2(u+':'+f.pw.value),role:'مدير',created:(ex&&ex.created)||Date.now()});setS({u});render();return}
+   const r=st.find(x=>x.username===u),c=r?null:cs.find(x=>x.username===u),a=r||c;
+   const ok=a&&await HV(u+':'+f.pw.value,a.pw,n=>{try{Promise.resolve(db.collection(r?'staff':'consumers').doc(r?u:c.id).update({pw:n})).catch(()=>{})}catch(e){}});
+   if(!ok){fails++;if(fails>=5)lock=Date.now()+30000*Math.min(fails-4,10);return msg.textContent='اسم المستخدم أو كلمة المرور غير صحيحة'}
+   fails=0;setS({u});render();
+  }catch(x){msg.textContent='تعذر تنفيذ العملية. تأكدي من الاتصال وصلاحية الصفحة.'}};
+ return box}
+function users(){
+ const me=sess(),box=el('div',{style:'display:grid;gap:14px'});
+ if(!me||me.role!=='مدير')return box;
+ const sf=data.staff||[],cs=data.consumers||[],st=[...sf.map(x=>({...x,_c:'staff',_id:x.username})),...cs.map(x=>({...x,role:'مستهلك',_c:'consumers',_id:x.id}))].sort((a,b)=>(a.created||0)-(b.created||0)),mgrs=sf.filter(x=>x.role==='مدير').length,note=el('p',{style:'margin:0;color:var(--gold);min-height:1.2em',role:'status',textContent:UN}),say=m=>{UN=m;note.textContent=m},f=el('form'),RL=['موظف','مدير','مستهلك'];
+ f.append(L('name','الاسم'),L('user','اسم المستخدم'),L('pw','كلمة المرور المؤقتة (8 أحرف على الأقل)','password'));
+ const R=el('select',{name:'role'});['موظف','مدير','مستهلك'].forEach(x=>R.append(el('option',{textContent:x})));f.append(el('label',{},'الصلاحية',R),el('button',{className:'b p',type:'submit',textContent:'إضافة مستخدم'}));
+ f.onsubmit=async ev=>{ev.preventDefault();const e=f.elements,u=e.user.value.trim().toLowerCase();
+  if(!OK.test(u)||!PW(e.pw.value))return say('اسم المستخدم بحروف إنجليزية وأرقام (3 على الأقل)، وكلمة المرور 8 أحرف على الأقل');
+  if(st.some(x=>x.username===u))return say('اسم المستخدم موجود');
+  try{const o={name:e.name.value.trim()||u,username:u,pw:await H2(u+':'+e.pw.value),created:Date.now()};if(e.role.value==='مستهلك')await db.collection('consumers').add(o);else await db.collection('staff').doc(u).set({...o,role:e.role.value});f.reset();say('تمت إضافة المستخدم')}catch(x){say('تعذرت الإضافة: تحتاجين إلى صلاحية تعديل على الصفحة')}};
+ const pf=el('form',{style:'display:grid;gap:8px'}),PS=el('select',{name:'who'});st.forEach(x=>PS.append(el('option',{value:x._c+'|'+x._id,textContent:x.username+' ('+x.role+')'})));
+ pf.append(el('label',{},'المستخدم',PS),L('np','كلمة المرور الجديدة (من اختيارك، 8 أحرف على الأقل)','password'),el('button',{className:'b p',type:'submit',textContent:'تعيين كلمة المرور'}));
+ pf.onsubmit=async ev=>{ev.preventDefault();const[c,i]=PS.value.split('|'),x=st.find(y=>y._c===c&&y._id===i),pw=pf.elements.np.value;if(!x||!PW(pw))return say('كلمة المرور 8 أحرف على الأقل');try{await db.collection(c).doc(i).update({pw:await H2(x.username+':'+pw)});pf.reset();say('تم تعيين كلمة المرور لـ '+x.username)}catch(e){say('تعذر التغيير')}};
+ const ta=el('textarea',{rows:4,placeholder:'هنا تظهر النسخة الاحتياطية، أو الصقي نسخة سابقة ثم اضغطي استعادة',style:'width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px',dir:'ltr'});
+ const bk=el('button',{className:'b',type:'button',textContent:'عرض نسخة احتياطية',onclick:()=>{ta.value=db.dump();ta.select();say('انسخي النص واحفظيه في مكان آمن (يحتوي بيانات المركز)')}}),rs=el('button',{className:'b',type:'button',textContent:'استعادة من النص'});
+ two(rs,()=>{try{db.load(ta.value);ta.value='';say('تمت الاستعادة؛ سجّلي الدخول من جديد إن لزم')}catch(x){say('النص غير صالح')}});
+ box.append(el('div',{className:'card'},f),el('div',{className:'card',style:'display:grid;gap:8px'},el('h2',{textContent:'تعيين كلمة مرور بنفسك',style:'font-size:18px'}),pf),el('div',{className:'card',style:'display:grid;gap:8px'},el('h2',{textContent:'النسخ الاحتياطي',style:'font-size:18px'}),ta,el('div',{},bk,rs)),note);
+ const tb=el('table'),hr=el('tr');['الاسم','اسم المستخدم','الصلاحية',''].forEach(t=>hr.append(el('th',{textContent:t})));tb.append(el('thead',{},hr));
+ const bd=el('tbody');
+ st.forEach(r=>{const tr=el('tr'),self=r._c==='staff'&&r.username===me.u,lastM=r._c==='staff'&&r.role==='مدير'&&mgrs<2;tr.append(el('td',{textContent:r.name||'—'}),el('td',{textContent:r.username}));
+  const sel=el('select');RL.forEach(x=>sel.append(el('option',{textContent:x})));sel.value=r.role||'موظف';sel.disabled=self||lastM||r._c==='consumers';
+  sel.onchange=async()=>{try{await db.collection('staff').doc(r.username).update({role:sel.value});say('تم تغيير الصلاحية')}catch(x){sel.value=r.role;say('تعذر التغيير')}};
+  tr.append(el('td',{},sel));
+  const rp=el('button',{className:'b',type:'button',textContent:'كلمة مرور جديدة'});
+  rp.onclick=async()=>{const a='abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789',p=Array.from(crypto.getRandomValues(new Uint8Array(10)),b=>a[b%a.length]).join('');try{await db.collection(r._c).doc(r._id).update({pw:await H2(r.username+':'+p)});say('كلمة المرور الجديدة لـ '+r.username+' : '+p+' (تظهر مرة واحدة، سلّميها له)')}catch(x){say('تعذر التغيير')}};
+  const del=el('button',{className:'b d',type:'button',textContent:'حذف'});two(del,async()=>{try{await db.collection(r._c).doc(r._id).delete();say('تم الحذف')}catch(x){say('تعذر الحذف')}});
+  tr.append(el('td',{},rp,(self||lastM)?el('span',{textContent:self?' أنتِ':' المدير الوحيد'}):del));
+  bd.append(tr)});
+ tb.append(bd);box.append(el('div',{className:'wrap'},tb));return box}
+function render(){
+ const s=sess(),v=$('#view');$('#who').hidden=!s;$('#usersBtn').hidden=!(s&&s.role==='مدير');if(s)$('#whoN').textContent=s.name;v.textContent='';
+ if(!db)return;
+ if(!data.staff){v.textContent=LOADERR||'جارٍ التحميل…';return}
+ if(!s){$('#nav').textContent='';v.append(gate());return}
+ cur=(showU&&s.role==='مدير')?'staff':(cur==='staff'?'home':cur);
+ if(baseW===null)baseW=canW;canW=baseW&&s.role!=='مستهلك';
+ if(s.role==='مستهلك'&&cur!=='services'&&cur!=='branches')cur='services';
+ nav();v.append(cur==='home'?home():cur==='staff'?users():list(cur))}
+(async()=>{
+ db=LDB();
+ [...Object.keys(T),'staff','consumers'].forEach(k=>db.collection(k).onSnapshot(s=>{data[k]=s.docs.map(d=>({id:d.id,...d.data()}));if(!/INPUT|SELECT|TEXTAREA/.test((document.activeElement||{}).tagName||''))render()},e=>{if(k==='staff')LOADERR='تعذر تحميل بيانات المستخدمين: '+((e&&(e.code||e.message))||'خطأ غير معروف');else if(!data[k])data[k]=[];render()}));
+ $('#usersBtn').onclick=()=>{showU=true;UN='';render()};
+ $('#out').onclick=()=>{setS(null);cur='home';gm='login';render()};
+ render();
+})();
+</script>
+</body>
+</html>
