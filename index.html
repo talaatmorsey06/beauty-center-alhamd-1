@@ -107,7 +107,7 @@ async function H2(s){const sl=crypto.getRandomValues(new Uint8Array(16)),k=await
 async function HV(s,st,up){if(typeof st!=='string')return false;if(st.startsWith('p1$')){const p=st.split('$'),sl=Uint8Array.from(p[1].match(/../g),v=>parseInt(v,16)),k=await crypto.subtle.importKey('raw',new TextEncoder().encode(s),'PBKDF2',false,['deriveBits']),b=await crypto.subtle.deriveBits({name:'PBKDF2',salt:sl,iterations:150000,hash:'SHA-256'},k,256);return [...new Uint8Array(b)].map(v=>v.toString(16).padStart(2,'0')).join('')===p[2]}if(st===await H(s)){if(up)up(await H2(s));return true}return false}
 async function H(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('hamd:'+s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 const QS=['اسم أول مدرسة التحقتِ بها','اسم أقرب صديقة','اسم مدينة الميلاد'];
-const OK=/^[a-z0-9_.-]{3,}$/;
+const OK=/^[\p{L}\p{N}_. -]{3,}$/u;
 let gm=location.hash==='#recover'?'rec':'login',baseW=null,showU=location.hash==='#users';
 window.addEventListener('hashchange',()=>{showU=location.hash==='#users';if(location.hash==='#recover')gm='rec';render()});
 function L(n,l,t){return el('label',{},l,el('input',{name:n,type:t||'text',dir:(t==='password'||n==='user')?'ltr':'rtl'}))}
@@ -128,21 +128,21 @@ let fails=0,lock=0;
 function gate(){
  const st=data.staff||[],cs=data.consumers||[],first=!st.length,mode=(first&&gm!=='rec')?'first':gm,box=el('form',{className:'card',style:'max-width:460px;margin:20px auto;display:grid;gap:12px'}),msg=el('p',{style:'margin:0;color:var(--bad);min-height:1.2em',role:'status'});
  const btn=(t,k)=>el('button',{className:k||'b p',type:'submit',textContent:t}),sw=(m,t)=>el('button',{className:'b',type:'button',textContent:t,style:'white-space:normal;width:100%;line-height:1.5;text-align:center',onclick:()=>{gm=m;render()}});
- if(mode==='first')box.append(el('h2',{textContent:'إنشاء حساب المدير الأول'}),L('name','الاسم'),L('user','اسم المستخدم (حروف إنجليزية وأرقام)'),L('pw','كلمة المرور (8 أحرف على الأقل)','password'),btn('إنشاء الحساب'));
- else if(mode==='reg')box.append(el('h2',{textContent:'حساب جديد (مستهلك)'}),L('name','الاسم'),L('user','اسم المستخدم (حروف إنجليزية وأرقام)'),L('pw','كلمة المرور (8 أحرف على الأقل)','password'),btn('إنشاء الحساب'),sw('login','رجوع'));
+ if(mode==='first')box.append(el('h2',{textContent:'إنشاء حساب المدير الأول'}),L('name','الاسم'),L('user','اسم المستخدم (عربي أو إنجليزي، 3 أحرف على الأقل)'),L('pw','كلمة المرور (8 أحرف على الأقل)','password'),btn('إنشاء الحساب'));
+ else if(mode==='reg')box.append(el('h2',{textContent:'حساب جديد (مستهلك)'}),L('name','الاسم'),L('user','اسم المستخدم (عربي أو إنجليزي، 3 أحرف على الأقل)'),L('pw','كلمة المرور (8 أحرف على الأقل)','password'),btn('إنشاء الحساب'),sw('login','رجوع'));
  else if(mode==='rec')box.append(el('h2',{textContent:'استعادة حساب المدير'}),L('code','رمز الاستعادة'),L('user','اسم مستخدم المدير'),L('pw','كلمة المرور الجديدة (من اختيارك، 8 أحرف على الأقل)','password'),btn('تعيين كلمة المرور'),sw('login','رجوع'));
  else box.append(el('h2',{textContent:'تسجيل الدخول'}),L('user','اسم المستخدم'),L('pw','كلمة المرور','password'),btn('دخول'),sw('reg','حساب جديد (مستهلك)'));
  if(!(window.crypto&&crypto.subtle))msg.textContent='المتصفح يمنع التشفير في هذا الوضع: افتحي البرنامج من رابط https أو من متصفح كروم على الكمبيوتر';
- box.append(msg);box.append(el('p',{textContent:'الإصدار 8',style:'margin:0;font-size:12px;color:var(--muted)'}));if(mode==='rec')box.elements.user.value='talat';
- box.onsubmit=async ev=>{ev.preventDefault();const f=box.elements,u=f.user.value.trim().toLowerCase();
+ box.append(msg);box.append(el('p',{textContent:'الإصدار 9',style:'margin:0;font-size:12px;color:var(--muted)'}));if(mode==='rec')box.elements.user.value='talat';
+ box.onsubmit=async ev=>{ev.preventDefault();const f=box.elements,u=f.user.value.trim().replace(/\s+/g,' ').toLowerCase();
   try{
-   if(mode==='first'){if(!OK.test(u)||!PW(f.pw.value))return msg.textContent='اسم المستخدم 3 أحرف إنجليزية أو أرقام على الأقل، وكلمة المرور 8 أحرف على الأقل';
+   if(mode==='first'){if(!OK.test(u)||!PW(f.pw.value))return msg.textContent='اسم المستخدم 3 أحرف أو أرقام على الأقل (عربي أو إنجليزي)، وكلمة المرور 8 أحرف على الأقل';
     await db.collection('staff').doc(u).set({name:f.name.value.trim()||u,username:u,pw:await H2(u+':'+f.pw.value),role:'مدير',created:Date.now()});setS({u});render();return}
-   if(mode==='reg'){if(!OK.test(u)||!PW(f.pw.value))return msg.textContent='اسم المستخدم 3 أحرف إنجليزية أو أرقام على الأقل، وكلمة المرور 8 أحرف على الأقل';
+   if(mode==='reg'){if(!OK.test(u)||!PW(f.pw.value))return msg.textContent='اسم المستخدم 3 أحرف أو أرقام على الأقل (عربي أو إنجليزي)، وكلمة المرور 8 أحرف على الأقل';
     if(st.some(x=>x.username===u)||cs.some(x=>x.username===u))return msg.textContent='اسم المستخدم موجود، اختاري اسمًا آخر';
     await db.collection('consumers').add({name:f.name.value.trim()||u,username:u,pw:await H2(u+':'+f.pw.value),created:Date.now()});setS({u});render();return}
    if(Date.now()<lock)return msg.textContent='محاولات كثيرة، انتظري '+Math.ceil((lock-Date.now())/1000)+' ثانية';
-   if(mode==='rec'){const cd=f.code.value.replace(/[^A-Za-z0-9]/g,'');if(!OK.test(u)||!PW(f.pw.value))return msg.textContent='اسم المستخدم 3 أحرف إنجليزية أو أرقام على الأقل، وكلمة المرور 8 أحرف على الأقل';
+   if(mode==='rec'){const cd=f.code.value.replace(/[^A-Za-z0-9]/g,'');if(!OK.test(u)||!PW(f.pw.value))return msg.textContent='اسم المستخدم 3 أحرف أو أرقام على الأقل (عربي أو إنجليزي)، وكلمة المرور 8 أحرف على الأقل';
     if(!(await HV('rc:'+cd,RC))){fails++;if(fails>=5)lock=Date.now()+30000*Math.min(fails-4,10);return msg.textContent='رمز الاستعادة غير صحيح'}
     fails=0;const ex=st.find(x=>x.username===u);await db.collection('staff').doc(u).set({name:(ex&&ex.name)||'المدير',username:u,pw:await H2(u+':'+f.pw.value),role:'مدير',created:(ex&&ex.created)||Date.now()});setS({u});render();return}
    const r=st.find(x=>x.username===u),c=r?null:cs.find(x=>x.username===u),a=r||c;
@@ -154,29 +154,29 @@ function gate(){
 function users(){
  const me=sess(),box=el('div',{style:'display:grid;gap:14px'});
  if(!me||me.role!=='مدير')return box;
- const sf=data.staff||[],cs=data.consumers||[],st=[...sf.map(x=>({...x,_c:'staff',_id:x.username})),...cs.map(x=>({...x,role:'مستهلك',_c:'consumers',_id:x.id}))].sort((a,b)=>(a.created||0)-(b.created||0)),mgrs=sf.filter(x=>x.role==='مدير').length,note=el('p',{style:'margin:0;color:var(--gold);min-height:1.2em',role:'status',textContent:UN}),say=m=>{UN=m;note.textContent=m},f=el('form'),RL=['موظف','مدير','مستهلك'];
+ const sf=data.staff||[],cs=data.consumers||[],st=[...sf.map(x=>({...x,_c:'staff',_id:x.username})),...cs.map(x=>({...x,role:'مستهلك',_c:'consumers',_id:x.id}))].sort((a,b)=>(a.created||0)-(b.created||0)),mgrs=sf.filter(x=>x.role==='مدير').length,note=el('p',{style:'margin:0;color:var(--gold);min-height:1.2em',role:'status',textContent:UN}),say=m=>{UN=m;note.textContent=m;if(note.scrollIntoView)note.scrollIntoView({block:'center'})},f=el('form'),RL=['موظف','مدير','مستهلك'];
  f.append(L('name','الاسم'),L('user','اسم المستخدم'),L('pw','كلمة المرور المؤقتة (8 أحرف على الأقل)','password'));
  const R=el('select',{name:'role'});['موظف','مدير','مستهلك'].forEach(x=>R.append(el('option',{textContent:x})));f.append(el('label',{},'الصلاحية',R),el('button',{className:'b p',type:'submit',textContent:'إضافة مستخدم'}));
- f.onsubmit=async ev=>{ev.preventDefault();const e=f.elements,u=e.user.value.trim().toLowerCase();
-  if(!OK.test(u)||!PW(e.pw.value))return say('اسم المستخدم بحروف إنجليزية وأرقام (3 على الأقل)، وكلمة المرور 8 أحرف على الأقل');
+ f.onsubmit=async ev=>{ev.preventDefault();const e=f.elements,u=e.user.value.trim().replace(/\s+/g,' ').toLowerCase();
+  if(!OK.test(u)||!PW(e.pw.value))return say('اسم المستخدم 3 أحرف أو أرقام على الأقل (عربي أو إنجليزي)، وكلمة المرور 8 أحرف على الأقل');
   if(st.some(x=>x.username===u))return say('اسم المستخدم موجود');
-  try{const o={name:e.name.value.trim()||u,username:u,pw:await H2(u+':'+e.pw.value),created:Date.now()};if(e.role.value==='مستهلك')await db.collection('consumers').add(o);else await db.collection('staff').doc(u).set({...o,role:e.role.value});f.reset();say('تمت إضافة المستخدم')}catch(x){say('تعذرت الإضافة: تحتاجين إلى صلاحية تعديل على الصفحة')}};
+  try{UN='تمت إضافة المستخدم';const o={name:e.name.value.trim()||u,username:u,pw:await H2(u+':'+e.pw.value),created:Date.now()};if(e.role.value==='مستهلك')await db.collection('consumers').add(o);else await db.collection('staff').doc(u).set({...o,role:e.role.value});f.reset();say('تمت إضافة المستخدم')}catch(x){say('تعذرت الإضافة: تحتاجين إلى صلاحية تعديل على الصفحة')}};
  const pf=el('form',{style:'display:grid;gap:8px'}),PS=el('select',{name:'who'});st.forEach(x=>PS.append(el('option',{value:x._c+'|'+x._id,textContent:x.username+' ('+x.role+')'})));
  pf.append(el('label',{},'المستخدم',PS),L('np','كلمة المرور الجديدة (من اختيارك، 8 أحرف على الأقل)','password'),el('button',{className:'b p',type:'submit',textContent:'تعيين كلمة المرور'}));
- pf.onsubmit=async ev=>{ev.preventDefault();const[c,i]=PS.value.split('|'),x=st.find(y=>y._c===c&&y._id===i),pw=pf.elements.np.value;if(!x||!PW(pw))return say('كلمة المرور 8 أحرف على الأقل');try{await db.collection(c).doc(i).update({pw:await H2(x.username+':'+pw)});pf.reset();say('تم تعيين كلمة المرور لـ '+x.username)}catch(e){say('تعذر التغيير')}};
+ pf.onsubmit=async ev=>{ev.preventDefault();const[c,i]=PS.value.split('|'),x=st.find(y=>y._c===c&&y._id===i),pw=pf.elements.np.value;if(!x||!PW(pw))return say('كلمة المرور 8 أحرف على الأقل');try{const h=await H2(x.username+':'+pw);UN='تم تعيين كلمة المرور لـ '+x.username;await db.collection(c).doc(i).update({pw:h});pf.reset();say(UN)}catch(e){say('تعذر التغيير')}};
  const ta=el('textarea',{rows:4,placeholder:'هنا تظهر النسخة الاحتياطية، أو الصقي نسخة سابقة ثم اضغطي استعادة',style:'width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px',dir:'ltr'});
  const bk=el('button',{className:'b',type:'button',textContent:'عرض نسخة احتياطية',onclick:()=>{ta.value=db.dump();ta.select();say('انسخي النص واحفظيه في مكان آمن (يحتوي بيانات المركز)')}}),rs=el('button',{className:'b',type:'button',textContent:'استعادة من النص'});
  two(rs,()=>{try{db.load(ta.value);ta.value='';say('تمت الاستعادة؛ سجّلي الدخول من جديد إن لزم')}catch(x){say('النص غير صالح')}});
- box.append(el('div',{className:'card'},f),el('div',{className:'card',style:'display:grid;gap:8px'},el('h2',{textContent:'تعيين كلمة مرور بنفسك',style:'font-size:18px'}),pf),el('div',{className:'card',style:'display:grid;gap:8px'},el('h2',{textContent:'النسخ الاحتياطي',style:'font-size:18px'}),ta,el('div',{},bk,rs)),note);
+ box.append(el('div',{className:'card'},f),el('div',{className:'card',style:'display:grid;gap:8px'},el('h2',{textContent:'تعيين كلمة مرور بنفسك',style:'font-size:18px'}),pf),el('div',{className:'card',style:'display:grid;gap:8px'},el('h2',{textContent:'النسخ الاحتياطي',style:'font-size:18px'}),ta,el('div',{},bk,rs)),note);box.prepend(note);
  const tb=el('table'),hr=el('tr');['الاسم','اسم المستخدم','الصلاحية',''].forEach(t=>hr.append(el('th',{textContent:t})));tb.append(el('thead',{},hr));
  const bd=el('tbody');
  st.forEach(r=>{const tr=el('tr'),self=r._c==='staff'&&r.username===me.u,lastM=r._c==='staff'&&r.role==='مدير'&&mgrs<2;tr.append(el('td',{textContent:r.name||'—'}),el('td',{textContent:r.username}));
   const sel=el('select');RL.forEach(x=>sel.append(el('option',{textContent:x})));sel.value=r.role||'موظف';sel.disabled=self||lastM||r._c==='consumers';
-  sel.onchange=async()=>{try{await db.collection('staff').doc(r.username).update({role:sel.value});say('تم تغيير الصلاحية')}catch(x){sel.value=r.role;say('تعذر التغيير')}};
+  sel.onchange=async()=>{try{UN='تم تغيير الصلاحية';await db.collection('staff').doc(r.username).update({role:sel.value});say('تم تغيير الصلاحية')}catch(x){sel.value=r.role;say('تعذر التغيير')}};
   tr.append(el('td',{},sel));
   const rp=el('button',{className:'b',type:'button',textContent:'كلمة مرور جديدة'});
-  rp.onclick=async()=>{const a='abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789',p=Array.from(crypto.getRandomValues(new Uint8Array(10)),b=>a[b%a.length]).join('');try{await db.collection(r._c).doc(r._id).update({pw:await H2(r.username+':'+p)});say('كلمة المرور الجديدة لـ '+r.username+' : '+p+' (تظهر مرة واحدة، سلّميها له)')}catch(x){say('تعذر التغيير')}};
-  const del=el('button',{className:'b d',type:'button',textContent:'حذف'});two(del,async()=>{try{await db.collection(r._c).doc(r._id).delete();say('تم الحذف')}catch(x){say('تعذر الحذف')}});
+  rp.onclick=async()=>{const a='abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789',p=Array.from(crypto.getRandomValues(new Uint8Array(10)),b=>a[b%a.length]).join('');try{const h=await H2(r.username+':'+p);UN='كلمة المرور الجديدة لـ '+r.username+' : '+p+' (تظهر مرة واحدة، سلّميها له)';await db.collection(r._c).doc(r._id).update({pw:h});say(UN)}catch(x){say('تعذر التغيير')}};
+  const del=el('button',{className:'b d',type:'button',textContent:'حذف'});two(del,async()=>{try{UN='تم الحذف';await db.collection(r._c).doc(r._id).delete();say('تم الحذف')}catch(x){say('تعذر الحذف')}});
   tr.append(el('td',{},rp,(self||lastM)?el('span',{textContent:self?' أنتِ':' المدير الوحيد'}):del));
   bd.append(tr)});
  tb.append(bd);box.append(el('div',{className:'wrap'},tb));return box}
